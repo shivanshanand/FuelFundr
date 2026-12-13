@@ -4,8 +4,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-client = Groq(api_key=os.getenv("GROQ_API_KEY"))
-
 
 # ─────────────────────────────────────────────
 # SIMPLE SAFETY CHECKS
@@ -124,7 +122,14 @@ def generate_campaign_text(data):
 
     prompt = build_prompt(data)
 
-    current_client = Groq(api_key=data.custom_api_key) if data.custom_api_key else client
+    api_key = data.custom_api_key or os.getenv("GROQ_API_KEY")
+    if not api_key:
+        return {
+            "status": "error",
+            "content": "AI service failed: GROQ_API_KEY is not configured."
+        }
+
+    current_client = Groq(api_key=api_key)
 
     try:
         response = current_client.chat.completions.create(
