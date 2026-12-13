@@ -1,5 +1,5 @@
+import "dotenv/config";
 import express from "express";
-import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import helmet from "helmet";
@@ -13,14 +13,18 @@ import statsRoutes from "./routes/statsRoutes.js";
 import aiRoutes from "./routes/aiRoutes.js";
 import passport from "./config/passport.js";
 
-dotenv.config();
 const app = express();
-const PORT = process.env.PORT;
+app.set("trust proxy", 1);
+const PORT = process.env.PORT || 2727;
+const frontendUrl = (process.env.FRONTEND_URL || "http://localhost:5173").replace(
+  /\/+$/,
+  ""
+);
 
 // Middleware
 app.use(express.json());
 app.use(cookieParser());
-app.use(cors({ origin: process.env.FRONTEND_URL, credentials: true }));
+app.use(cors({ origin: frontendUrl, credentials: true }));
 
 // Apply Security Headers (Helmet) with customized CSP for Razorpay/Cloudinary
 app.use(
@@ -38,7 +42,7 @@ app.use(
         "connect-src": [
           "'self'",
           "https://api.razorpay.com",
-          process.env.FRONTEND_URL || "http://localhost:5173",
+          frontendUrl,
         ],
         "frame-src": [
           "'self'",
@@ -60,8 +64,19 @@ app.use(
   })
 );
 
-// Connect to database
-connectDB();
+// Connect to database (eager locally; ensured per-request for serverless cold starts)
+if (!process.env.VERCEL) {
+  connectDB().catch(() => {});
+}
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.use(passport.initialize());
 
@@ -85,5 +100,9 @@ app.use((err, req, res, next) => {
   res.status(500).json({ message: "Something went wrong!" });
 });
 
-// Start Server
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+// Start Server (local / non-serverless)
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+}
+
+export default app;

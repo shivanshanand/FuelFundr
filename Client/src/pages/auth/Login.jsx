@@ -35,7 +35,10 @@ const Login = () => {
   };
 
   const handleGoogleLogin = () => {
-    window.location.href = `${import.meta.env.VITE_API_URL}/auth/google`;
+    const apiUrl = (
+      import.meta.env.VITE_API_URL || "http://localhost:2727/api"
+    ).replace(/\/+$/, "");
+    window.location.href = `${apiUrl}/auth/google`;
   };
 
   return (
@@ -108,7 +111,7 @@ const Login = () => {
             </button>
           </form>
         </div>
-        
+
         <div className="px-8 py-4 bg-slate-50 dark:bg-slate-950/40 flex justify-center border-t border-slate-200/50 dark:border-white/5">
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Don't have an account?{" "}

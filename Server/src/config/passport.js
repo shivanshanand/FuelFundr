@@ -1,13 +1,18 @@
+import "dotenv/config";
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
-import User from "../models/User.js"; 
+import User from "../models/User.js";
+
+const serverUrl = (
+  process.env.SERVER_URL || `http://localhost:${process.env.PORT || 2727}`
+).replace(/\/+$/, "");
 
 passport.use(
   new GoogleStrategy(
     {
       clientID: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      callbackURL: `${process.env.SERVER_URL}/api/auth/google/callback`,
+      callbackURL: `${serverUrl}/api/auth/google/callback`,
     },
     async (accessToken, refreshToken, profile, done) => {
       try {
@@ -15,15 +20,20 @@ passport.use(
         let user = await User.findOne({ googleId: profile.id });
 
         if (!user) {
-          const email = profile.emails[0].value;
+          const email = profile.emails?.[0]?.value;
+          if (!email) {
+            return done(new Error("Google account did not provide an email"), null);
+          }
+          const avatar = profile.photos?.[0]?.value;
+
           // 2. Check if user with this email already exists
           user = await User.findOne({ email });
 
           if (user) {
             // 3. Link Google OAuth to existing account
             user.googleId = profile.id;
-            if (!user.avatar) {
-              user.avatar = profile.photos[0].value;
+            if (!user.avatar && avatar) {
+              user.avatar = avatar;
             }
             user.isVerified = true; // pre-verified by Google
             await user.save();
@@ -33,7 +43,7 @@ passport.use(
               googleId: profile.id,
               name: profile.displayName,
               email,
-              avatar: profile.photos[0].value,
+              ...(avatar ? { avatar } : {}),
               isVerified: true, // pre-verified by Google
             });
           }

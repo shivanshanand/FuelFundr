@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express from "express";
 import passport from "passport";
 import {
@@ -16,6 +17,9 @@ import generateToken from "../utils/generateToken.js";
 
 const router = express.Router();
 
+const getFrontendUrl = () =>
+  (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/+$/, "");
+
 // Step 1: Redirect to Google
 router.get(
   "/google",
@@ -27,13 +31,13 @@ router.get(
   "/google/callback",
   passport.authenticate("google", {
     session: false,
-    failureRedirect: "/login",
+    failureRedirect: `${getFrontendUrl()}/login`,
   }),
   (req, res) => {
     // You can generate JWT here
     generateToken(res, req.user._id);
 
-    res.redirect(`${process.env.FRONTEND_URL}/dashboard`);
+    res.redirect(`${getFrontendUrl()}/dashboard`);
   }
 );
 

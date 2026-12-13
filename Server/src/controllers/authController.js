@@ -1,5 +1,5 @@
 import User from "../models/User.js";
-import generateToken from "../utils/generateToken.js";
+import generateToken, { getAuthCookieOptions } from "../utils/generateToken.js";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import rateLimit from "express-rate-limit";
@@ -228,11 +228,7 @@ export const updateUserProfile = async (req, res) => {
 
 // LOGOUT USER
 export const logout = async (req, res) => {
-  res.clearCookie("token", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-  });
+  res.clearCookie("token", getAuthCookieOptions());
   res.status(200).json({ success: true, message: "Logged out successfully" });
 };
 

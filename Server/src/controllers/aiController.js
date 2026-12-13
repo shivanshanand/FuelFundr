@@ -14,7 +14,11 @@ export const rewriteDescription = async (req, res) => {
       return res.status(403).json({ message: "AI rate limit exceeded. Please provide your own Groq API key." });
     }
 
-    const response = await axios.post("http://localhost:8000/generate", {
+    const aiServiceUrl = (
+      process.env.AI_SERVICE_URL || "http://localhost:8000"
+    ).replace(/\/+$/, "");
+
+    const response = await axios.post(`${aiServiceUrl}/generate`, {
       title: "Rewrite",
       goal: description,
       category: "Project",
